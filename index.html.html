@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candidate Scoring Matrix — SEO & Analytics Coordinator</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8; --text: #1a1a18; --muted: #7a7a72; --border: #e2e0da;
+    --card: #ffffff; --accent: #2c5282; --m-color: #6b46c1; --k-color: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1e; --text: #e8e6e0; --muted: #8a8a82; --border: #333330;
+      --card: #222225; --accent: #63b3ed; --m-color: #b794f4; --k-color: #ecc94b;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Newsreader', Georgia, serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .sans { font-family: 'DM Sans', sans-serif; }
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 40px; }
+  .header .label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; line-height: 1.2; }
+  .header .subtitle { font-size: 16px; color: var(--muted); font-style: italic; }
+  .header .date { font-size: 12px; color: var(--muted); margin-top: 12px; }
+
+  /* Score Cards */
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+  .score-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px; text-align: center;
+  }
+  .score-card .tag { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .score-card .name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .score-card .big-score { font-size: 42px; font-weight: 700; line-height: 1; }
+  .score-card .detail { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Spread box */
+  .spread-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; margin-bottom: 32px; font-size: 14px; line-height: 1.7;
+  }
+
+  /* Category Accordion */
+  .category {
+    margin-bottom: 12px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .cat-header {
+    padding: 14px 16px; cursor: pointer;
+    display: grid; grid-template-columns: 1fr auto auto auto;
+    align-items: center; gap: 16px; user-select: none;
+  }
+  .cat-header:hover { background: var(--bg); }
+  .cat-name { font-size: 14px; font-weight: 600; }
+  .cat-desc { font-size: 12px; color: var(--muted); }
+  .cat-score-m { font-size: 11px; color: var(--m-color); font-weight: 600; }
+  .cat-score-k { font-size: 11px; color: var(--k-color); font-weight: 600; }
+  .cat-diff { text-align: center; min-width: 50px; }
+  .diff-label { font-size: 12px; font-weight: 700; }
+  .chevron { font-size: 16px; color: var(--muted); }
+
+  .cat-body { border-top: 1px solid var(--border); padding: 16px; display: none; }
+  .category.open .cat-body { display: block; }
+
+  .subcrit { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .subcrit:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+  .subcrit-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+
+  .bar-grid { display: grid; grid-template-columns: 80px 1fr; gap: 6px; align-items: center; }
+  .bar-label { font-size: 12px; font-weight: 500; }
+  .bar-label.m { color: var(--m-color); }
+  .bar-label.k { color: var(--k-color); }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar-track { width: 120px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .bar-num { font-weight: 700; font-size: 14px; min-width: 24px; }
+
+  .evidence-toggle {
+    font-size: 12px; color: var(--accent); cursor: pointer;
+    margin-top: 8px; user-select: none;
+  }
+  .evidence-toggle:hover { text-decoration: underline; }
+  .evidence-panel { display: none; margin-top: 8px; font-size: 13px; line-height: 1.65; }
+  .evidence-panel.open { display: block; }
+  .evidence-box { background: var(--bg); border-radius: 6px; padding: 12px; margin-bottom: 8px; }
+  .evidence-box:last-child { margin-bottom: 0; }
+  .evidence-label { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .evidence-label.m { color: var(--m-color); }
+  .evidence-label.k { color: var(--k-color); }
+
+  /* Decision Framework */
+  .decision {
+    margin-top: 32px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px;
+  }
+  .decision h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+  .decision p { font-size: 14px; line-height: 1.8; margin-bottom: 16px; }
+  .decision h3 { font-size: 14px; font-weight: 700; margin: 20px 0 8px; }
+  .decision h3.m { color: var(--m-color); }
+  .decision h3.k { color: var(--k-color); }
+
+  /* Footer */
+  .footer {
+    font-size: 11px; color: var(--muted); text-align: center;
+    margin-top: 24px; padding: 16px 0; border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .score-grid { grid-template-columns: 1fr; }
+    .cat-header { grid-template-columns: 1fr; gap: 8px; }
+    .bar-track { width: 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+const data = {
+  categories: [
+    {
+      name: "SEO Execution & Technical SEO",
+      weight: 25,
+      description: "Keyword research, content optimization, technical audits, CMS, structured data",
+      subcriteria: [
+        {
+          name: "Keyword Research & Content Briefs",
+          madalyn: { score: 8, notes: "Daily hands-on work building SEO content briefs across 4+ sites at Veterans United. Uses SEMrush, Ahrefs, Search Console regularly. Understands search intent, competitive gap analysis. Real results: 10% WoW improvement on retirement cluster." },
+          kolton: { score: 6, notes: "Used SEMrush for keyword gap analysis at Matchbook. Improved rankings by 5 positions for a student agency. Understands long-tail strategy and clustering conceptually. Experience is project-based and academic-scale, not daily production." }
+        },
+        {
+          name: "Technical SEO (Audits, Crawls, Schema)",
+          madalyn: { score: 4, notes: "Light Screaming Frog exposure, not day-to-day. Couldn't walk through triage of a 500-issue crawl convincingly. No DevTools familiarity. No structured data or core web vitals experience. Admitted needing 'a refresher' on Screaming Frog." },
+          kolton: { score: 5, notes: "Used Screaming Frog for Matchbook: identified crawlability issues, oversized images, broken header tags. Understands EEAT framework. Could articulate triage priorities (crawlability first, then user intent, then Google changes). Still academic-scale." }
+        },
+        {
+          name: "CMS / WordPress & Content Publishing",
+          madalyn: { score: 7, notes: "Works in WordPress daily. Also uses MegaCraft. Familiar with HTML editor and visual editor. Handles metadata, internal linking, content reformatting. Manages content through Monday.com workflow." },
+          kolton: { score: 3, notes: "Took a class that used WordPress. Described it as 'some experience.' No professional CMS publishing. Candid that he'd 'love to learn' \u2014 self-aware but it's a gap. Built a ReadyMag portfolio (drag-and-drop, not CMS)." }
+        },
+        {
+          name: "Content Optimization & On-Page SEO",
+          madalyn: { score: 8, notes: "Optimizes existing content daily across multiple sites. Handles meta tags, internal linking, keyword placement, alt text. Understands matching user intent to content angle. Real production volume across 4 sites." },
+          kolton: { score: 5, notes: "Optimized heading tags and images for Matchbook. Understands on-page concepts (heading structure, metadata). Suggested blog content strategy for authority building. Limited to one small project at academic scale." }
+        }
+      ]
+    },
+    {
+      name: "Analytics, Dashboards & Reporting",
+      weight: 25,
+      description: "GA4, Looker Studio, dashboard building, data synthesis, KPI reporting",
+      subcriteria: [
+        {
+          name: "GA4 & Event Tracking",
+          madalyn: { score: 3, notes: "Certified (summer 2025, expiring). Acknowledged GA4 is not something she uses in current role. Could not recall custom event setup process when asked directly. Said 'apparently not a lot' is coming to mind." },
+          kolton: { score: 4, notes: "Certified (5 months ago). Went beyond cert to 'play around' in the platform, pretending to set up campaigns and events. When pressed on event setup steps, could describe the concept (create event, tie to button, let it run) but not the technical specifics." }
+        },
+        {
+          name: "Dashboard Building & Data Visualization",
+          madalyn: { score: 3, notes: "Monitored pre-built Tableau dashboards \u2014 did not build them. No Looker Studio experience. Pulled data from Tableau into Excel/Sheets for simplified reports. Self-aware about the gap." },
+          kolton: { score: 5, notes: "Built dashboards in Tableau for class (TV ad format analysis with interactive filters). Also built an Excel dashboard for coursework. Described building charts, pivot tables, sort/filter interactivity. Academic but hands-on creation, not just monitoring." }
+        },
+        {
+          name: "Data Synthesis & Insight Generation",
+          madalyn: { score: 6, notes: "Built a cross-site lead form analysis from multiple data sources (Tableau, CM360, GTM) synthesized into a presentation with recommendations. Partners team acted on the findings. Could describe the process of identifying drop-off points and converting to recommendations." },
+          kolton: { score: 6, notes: "Translated Instagram analytics into content recommendations for plant business (video > carousel). Used Qualtrics survey data to recommend TikTok strategy for State Fair. Can articulate data-to-recommendation path. Dick's competition: ran regression, pivoted when hypothesis was invalid." }
+        },
+        {
+          name: "KPI Understanding & Reporting Fluency",
+          madalyn: { score: 5, notes: "Tracks clicks, impressions, CTR, conversion in current role. In the onsite, confused the relationship between CTR and impressions when describing a hypothetical diagnostic ('high CTR but low impressions' \u2014 then described people leaving the site, which is bounce rate). Shows some conceptual gaps under pressure." },
+          kolton: { score: 6, notes: "Named relevant KPIs for Essense's funnel unprompted: CTR to retailer, dress clicks, conversion rate, CPC. At State Fair, tracked impressions, engagement, reach. In the onsite, correctly framed diagnostic approach: start with crawlability, then user intent, then algorithm changes, then seasonality. More structured thinking." }
+        }
+      ]
+    },
+    {
+      name: "A/B Testing & Statistical Rigor",
+      weight: 10,
+      description: "Test design, statistical significance, documentation",
+      subcriteria: [
+        {
+          name: "Testing Experience & Conceptual Understanding",
+          madalyn: { score: 2, notes: "Near zero. A/B testing never came up substantively in any interview. No evidence of setting up, monitoring, or analyzing tests. This is a trainable gap but she's starting from scratch." },
+          kolton: { score: 4, notes: "Ran regression analysis for Dick's competition (tested significance of loyalty program variable). Mentioned A/B testing concept unprompted in the onsite (test hero images, heading tags, font sizes). Ran analysis through both Excel and R to cross-validate. Statistical thinking is present, formal A/B testing experience is not." }
+        }
+      ]
+    },
+    {
+      name: "AI Tools & Innovation",
+      weight: 10,
+      description: "Daily AI use, prompt development, workflow automation, tool evaluation",
+      subcriteria: [
+        {
+          name: "Applied AI in SEO/Analytics Workflows",
+          madalyn: { score: 7, notes: "Uses Claude daily for SEO work: fact-checking content, identifying optimization opportunities. Team built a Claude Code program to automate HTML shortcode insertion, competitor language removal, CTA insertion across refi site. She tests and uses the tool, though didn't build it herself. Also built custom ChatGPT for site-specific formatting." },
+          kolton: { score: 5, notes: "Uses ChatGPT and Gemini for R code generation, learning new platforms, efficiency. Professor taught AI-assisted coding approach. Articulated good validation mindset ('AI can hallucinate, don't trust 100%'). Usage is more general-purpose than workflow-specific. Hasn't built custom prompts or automations." }
+        }
+      ]
+    },
+    {
+      name: "Cognitive Ability & Assessments",
+      weight: 10,
+      description: "PI Cognitive, Excel proficiency, Clerical Proofreading",
+      subcriteria: [
+        {
+          name: "Cognitive Score (PI)",
+          madalyn: { score: 9, notes: "360 vs. 240 target. Significantly above. Strong across verbal (11), numeric (10), abstract (10). Will learn new skills and tools quickly." },
+          kolton: { score: 9, notes: "350 vs. 240 target. Significantly above. Very strong verbal (11) and numeric (11). Abstract reasoning slightly lower (8). Will ramp quickly." }
+        },
+        {
+          name: "Excel Proficiency",
+          madalyn: { score: 7, notes: "87/100. Strong on formulas (100), insert tools (100), general commands (100). Weaker on formatting (77) and page layout (75). Self-rated modestly, said she's 'not advanced.' Familiar with SUM, AVERAGE \u2014 not VLOOKUPs or advanced functions in daily practice." },
+          kolton: { score: 9, notes: "97/100. Near-perfect. 100% on formulas, formatting, general commands, page layout. Only missed PivotTable (advanced). Faster completion time (17:54 vs 19:22). Self-rated 8/10. Portfolio includes pivot tables and chart examples. Stronger Excel foundation." }
+        },
+        {
+          name: "Clerical Proofreading",
+          madalyn: { score: 7, notes: "85th percentile (76/100). Strongest on data errors (81), weakest on grammar/punctuation (67). Above global average of 54. Solid for reporting accuracy." },
+          kolton: { score: 7, notes: "87th percentile (78/100). Strongest on grammar/punctuation (83), weakest on spelling (73). Slightly above Madalyn overall. Both well above average." }
+        }
+      ]
+    },
+    {
+      name: "Behavioral Fit & Working Style",
+      weight: 10,
+      description: "PI profile alignment, adaptability, dual reporting, ambiguity tolerance",
+      subcriteria: [
+        {
+          name: "Adaptability & Ambiguity Tolerance",
+          madalyn: { score: 6, notes: "PI: Operator \u2014 prefers stability, established processes, struggles with ambiguity. BUT: gave a real example of navigating ambiguity (refi.com lenderization with no established rules). Described making best judgment calls while asking questions. Said she approached it with confidence. Evidence suggests she can stretch beyond her PI default." },
+          kolton: { score: 5, notes: "PI: Guardian \u2014 cautious, prefers clear structure, finds change difficult. Gave a weaker ambiguity example (class project where teammate wasn't contributing \u2014 resolved through communication). At State Fair wore many hats, which shows some adaptability. But when pressed on process-less scenarios, responses were more conceptual than experiential." }
+        },
+        {
+          name: "Dual Reporting & Prioritization",
+          madalyn: { score: 7, notes: "When asked about competing tasks from Eric and Delray, immediately prioritized the stakeholder-facing deadline, then communicated to Delray about timeline. Showed clear decision logic: urgency + team impact = priority. Would communicate transparently." },
+          kolton: { score: 7, notes: "Similar approach: assess urgency and business impact, communicate to both managers transparently, ask for guidance on prioritization. Also mentioned breaking tasks into smaller pieces. Both candidates handled this scenario well." }
+        },
+        {
+          name: "Feedback Receptivity & Self-Awareness",
+          madalyn: { score: 7, notes: "Approaches feedback with curiosity. Acknowledged analytics gap honestly across all interviews. Described wanting constructive feedback and weekly check-ins. PI shows she may need encouragement but is receptive. Handled critical feedback question by reframing as 'opportunities' \u2014 slightly deflective but not concerning." },
+          kolton: { score: 8, notes: "Directly stated he handles criticism well and wants people to 'straight up tell me how I can improve.' PI flags sensitivity to criticism, but his interview behavior was consistently self-aware: admitted what he didn't know, corrected his own self-rating mid-answer (7 to 8 on Excel). More direct about wanting feedback." }
+        }
+      ]
+    },
+    {
+      name: "Culture Fit & Long-Term Potential",
+      weight: 10,
+      description: "Motivation, industry interest, retention indicators, growth trajectory",
+      subcriteria: [
+        {
+          name: "Industry Alignment (Bridal/Fashion)",
+          madalyn: { score: 8, notes: "Worked at Altar'd State (fashion retail) and Dry Goods throughout college. Genuinely interested in fashion. Stated alignment with personal interests as primary motivation for change. Already in KC. Natural fit for the brand world." },
+          kolton: { score: 6, notes: "Self-described passion for fashion. Researched 'wedding lingo' before the interview. Found role at a Hiring Caf\u00e9. Genuine enthusiasm but no fashion or retail work experience. Relocating to KC for family reasons (stability indicator)." }
+        },
+        {
+          name: "Retention & Growth Trajectory",
+          madalyn: { score: 6, notes: "Only ~7 months at Veterans United before looking to leave. Reasonable explanation (intern role, wants fashion alignment, limited growth). Wants to stay long-term somewhere. Said Essense is the role she's most excited about. Risk: short first tenure could be a pattern or could be circumstantial." },
+          kolton: { score: 7, notes: "No current employment \u2014 actively job searching since graduation. Relocating to KC for personal reasons (stable anchor). Cognitive score significantly above target (retention risk \u2014 may outgrow coordinator role). BUT: articulated clear 12-month growth plan and said he 'loves boring tasks.' May need growth path within 18-24 months." }
+        },
+        {
+          name: "Communication & Presentation Skills",
+          madalyn: { score: 7, notes: "Articulate and personable across all three interviews. Good at describing her work conversationally. Occasionally over-explains and circles back. Slightly less structured in responses under pressure (onsite analytics questions were less crisp). Retail management gave her interpersonal polish." },
+          kolton: { score: 7, notes: "Professional and well-prepared across all interviews. Brought up relevant examples proactively. Occasionally gets a bit wordy when nervous (dog barking incident, some filler). Presentation experience from Matchbook client work. Strong written communication (portfolio, resume quality with 3.9 GPA). Slightly more structured in analytical responses." }
+        }
+      ]
+    }
+  ]
+};
+
+function getBarColor(score) {
+  if (score >= 8) return "#2d8a4e";
+  if (score >= 6) return "#3b7dd8";
+  if (score >= 4) return "#d4930d";
+  return "#c4493c";
+}
+
+function render() {
+  const app = document.getElementById("app");
+
+  // Calculate scores
+  let mW = 0, kW = 0;
+  const catScores = data.categories.map(cat => {
+    const mAvg = cat.subcriteria.reduce((s, c) => s + c.madalyn.score, 0) / cat.subcriteria.length;
+    const kAvg = cat.subcriteria.reduce((s, c) => s + c.kolton.score, 0) / cat.subcriteria.length;
+    mW += mAvg * (cat.weight / 100);
+    kW += kAvg * (cat.weight / 100);
+    return { ...cat, mAvg: Math.round(mAvg * 10) / 10, kAvg: Math.round(kAvg * 10) / 10 };
+  });
+  mW = Math.round(mW * 100) / 100;
+  kW = Math.round(kW * 100) / 100;
+
+  const spread = Math.abs(mW - kW).toFixed(1);
+  const leader = mW > kW ? "Madalyn leads" : kW > mW ? "Kolton leads" : "Tied";
+  const tight = Math.abs(mW - kW) < 0.5;
+
+  let html = `
+    <div class="header">
+      <div class="sans label">Essense of Australia &middot; Digital Marketing</div>
+      <h1>Candidate Scoring Matrix</h1>
+      <div class="subtitle">SEO &amp; Analytics Coordinator &mdash; Final Round Decision</div>
+      <div class="sans date">May 2026 &middot; All Collateral Analyzed</div>
+    </div>
+
+    <div class="score-grid">
+      <div class="score-card">
+        <div class="sans tag">SEO Execution Leader</div>
+        <div class="name">Madalyn Sanders</div>
+        <div class="big-score" style="color:var(--m-color)">${mW.toFixed(1)}</div>
+        <div class="sans detail">Weighted Score / 10 &middot; PI: Operator</div>
+      </div>
+      <div class="score-card">
+        <div class="sans tag">Analytical Foundation Leader</div>
+        <div class="name">Kolton King</div>
+        <div class="big-score" style="color:var(--k-color)">${kW.toFixed(1)}</div>
+        <div class="sans detail">Weighted Score / 10 &middot; PI: Guardian</div>
+      </div>
+    </div>
+
+    <div class="spread-box">
+      <strong>Spread:</strong> ${spread} points &mdash; ${leader}.
+      ${tight ? "This is a razor-thin margin. The decision should hinge on team needs and managerial bandwidth, not score alone." : "This is a meaningful but not decisive gap. The category-level breakdown below tells a more nuanced story."}
+    </div>
+  `;
+
+  // Categories
+  catScores.forEach((cat, ci) => {
+    const diff = Math.round((cat.mAvg - cat.kAvg) * 10) / 10;
+    let diffHtml;
+    if (diff === 0) diffHtml = '<span class="diff-label" style="color:var(--muted)">TIE</span>';
+    else if (diff > 0) diffHtml = `<span class="diff-label" style="color:#2d8a4e">+${Math.abs(diff)} M</span>`;
+    else diffHtml = `<span class="diff-label" style="color:#c4493c">+${Math.abs(diff)} K</span>`;
+
+    let subHtml = "";
+    cat.subcriteria.forEach((sub, si) => {
+      const mPct = (sub.madalyn.score / 10) * 100;
+      const kPct = (sub.kolton.score / 10) * 100;
+      const mColor = getBarColor(sub.madalyn.score);
+      const kColor = getBarColor(sub.kolton.score);
+      const isLast = si === cat.subcriteria.length - 1;
+
+      subHtml += `
+        <div class="subcrit" ${isLast ? 'style="border-bottom:none;margin-bottom:0;padding-bottom:0"' : ''}>
+          <div class="sans subcrit-name">${sub.name}</div>
+          <div class="bar-grid">
+            <span class="sans bar-label m">Madalyn</span>
+            <div class="bar-row">
+              <div class="bar-track"><div class="bar-fill" style="width:${mPct}%;background:${mColor}"></div></div>
+              <span class="bar-num" style="color:${mColor}">${sub.madalyn.score}</span>
+            </div>
+            <span class="sans bar-label k">Kolton</span>
+            <div class="bar-row">
+              <div class="bar-track"><div class="bar-fill" style="width:${kPct}%;background:${kColor}"></div></div>
+              <span class="bar-num" style="color:${kColor}">${sub.kolton.score}</span>
+            </div>
+          </div>
+          <div class="sans evidence-toggle" onclick="toggleEvidence(this)">Show evidence &#9660;</div>
+          <div class="evidence-panel">
+            <div class="evidence-box">
+              <div class="sans evidence-label m">MADALYN</div>
+              ${sub.madalyn.notes}
+            </div>
+            <div class="evidence-box">
+              <div class="sans evidence-label k">KOLTON</div>
+              ${sub.kolton.notes}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
+      <div class="category" id="cat-${ci}">
+        <div class="cat-header" onclick="toggleCategory(${ci})">
+          <div>
+            <div class="sans cat-name">${cat.name}</div>
+            <div class="sans cat-desc">Weight: ${cat.weight}% &middot; ${cat.description}</div>
+          </div>
+          <div style="text-align:center"><div class="sans cat-score-m">M: ${cat.mAvg}</div></div>
+          <div style="text-align:center"><div class="sans cat-score-k">K: ${cat.kAvg}</div></div>
+          <div class="cat-diff">
+            ${diffHtml}
+            <div class="chevron">&#9660;</div>
+          </div>
+        </div>
+        <div class="cat-body">${subHtml}</div>
+      </div>
+    `;
+  });
+
+  // Decision Framework
+  html += `
+    <div class="decision">
+      <h2>Decision Framework</h2>
+      <p><strong>The core trade-off:</strong> Madalyn brings significantly more production-ready SEO execution (daily content optimization across 4 sites, WordPress fluency, AI workflow integration) but a thinner analytics foundation. Kolton brings stronger analytical raw material (Excel mastery, dashboard building experience, statistical thinking, regression analysis) but less professional SEO execution experience and no CMS publishing history.</p>
+
+      <h3 class="sans m">Choose Madalyn if...</h3>
+      <p>The team's most urgent need is someone who can execute SEO content workflows on day one with minimal ramp-up. She's already doing the work &mdash; keyword research, content briefs, WordPress publishing, internal linking, competitor analysis &mdash; at production volume. Her AI tool usage is more advanced and workflow-specific. She brings a natural connection to the bridal/fashion industry through her retail background. The analytics gap is real (Looker Studio, GA4 event setup, dashboard building) and will require dedicated training bandwidth from the Analytics Manager for the first 90+ days.</p>
+
+      <h3 class="sans k">Choose Kolton if...</h3>
+      <p>The team can absorb a longer SEO ramp-up in exchange for stronger analytical foundations. Kolton's Excel score is near-perfect, he's built dashboards and run regressions, and his analytical thinking under pressure was more structured (correctly framing diagnostic approaches with seasonality, algorithm changes, crawlability). He has no WordPress production experience, so the SEO content workflow will need to be taught from scratch. His academic rigor (3.9 GPA, summa cum laude, dual certificates) and portfolio suggest he'll close skill gaps faster than average once pointed in the right direction.</p>
+
+      <h3 class="sans">Shared Risk: Both Profiles Flag Ambiguity</h3>
+      <p>Both PI profiles (Operator, Guardian) flag discomfort with ambiguity and preference for established processes. This is a meaningful concern for an entrepreneurial environment. However, Madalyn demonstrated slightly better real-world evidence of handling undefined situations (refi.com lenderization work), while Kolton's examples remained more academic. Neither candidate is a natural fit for high-ambiguity environments &mdash; but both showed enough stretch to succeed with proper onboarding structure.</p>
+
+      <h3 class="sans">Retention Consideration</h3>
+      <p>Both cognitive scores significantly exceed the target (360 and 350 vs. 240), meaning both candidates may outgrow a coordinator role within 18&ndash;24 months. This isn't a differentiator between them &mdash; it's a shared planning consideration. Build a growth path early. Kolton's current unemployment and KC relocation for family provide short-term stability. Madalyn's 7-month tenure at her first employer is worth noting but is explained by circumstance (intern to different team, not a voluntary job hop).</p>
+    </div>
+
+    <div class="sans footer">
+      Scoring based on: Resumes, HR Phone Screens, Virtual Interviews (Round 1), Onsite Interviews (Final Round), PI Cognitive &amp; Behavioral Reports, Excel Assessments, Clerical Proofreading Assessments, Final Interview Prep Guides &middot; All materials reviewed May 2026
+    </div>
+  `;
+
+  app.innerHTML = html;
+}
+
+function toggleCategory(ci) {
+  const el = document.getElementById("cat-" + ci);
+  const chevron = el.querySelector(".chevron");
+  el.classList.toggle("open");
+  chevron.innerHTML = el.classList.contains("open") ? "&#9650;" : "&#9660;";
+}
+
+function toggleEvidence(toggle) {
+  const panel = toggle.nextElementSibling;
+  const isOpen = panel.classList.contains("open");
+  panel.classList.toggle("open");
+  toggle.innerHTML = isOpen ? "Show evidence &#9660;" : "Hide evidence &#9650;";
+}
+
+render();
+</script>
+</body>
+</html>
